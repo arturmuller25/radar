@@ -211,13 +211,15 @@
       if (marcadores[id]) {
         marcadores[id].setLatLng([lat, lng]);
       } else {
-        const marcador = L.marker([lat, lng], { icon: criarIcone(nome) }).addTo(mapa);
-        .bindPopup(`<b>${nome}</b>
-          <b>Lat:</b> ${lattoFixed(5)}<br>
-          <b>Lng:</b> ${lng.toFixed(5)}<br>
-          <b>ID:</b> ${id}<br>
-        `);
-        
+        const marcador = L.marker([lat, lng], { icon: criarIcone(nome) })
+          .addTo(mapa)
+          .bindPopup(`<b>${nome}</b><br>
+            <b>Lat:</b> ${lat.toFixed(5)}<br>
+            <b>Lng:</b> ${lng.toFixed(5)}<br>
+            <b>ID:</b> ${id}
+          `);
+
+        marcadores[id] = marcador;
       }
     }
 
@@ -275,7 +277,13 @@
     // Útil se o professor fechar e reabrir o mapa sem derrubar o servidor.
     socket.on("estado-inicial", (alunos) => {
       console.log("📦 Estado inicial recebido:", alunos);
-      
+
+      Object.entries(alunos).forEach(([id, aluno]) => {
+        const temGPS = aluno.lat !== null && aluno.lng !== null;
+        alunosPainel[id] = { nome: aluno.nome, temGPS };
+        if (temGPS) adicionarouMoverMarcador(id, aluno.nome, aluno.lat, aluno.lng);
+      });
+      atualizarPainel();
     });
 
     // -------------------------------------------------------------------------
@@ -284,7 +292,9 @@
     // O evento mais importante! Chega toda vez que um aluno envia nova coordenada.
     // Payload: { id, nome, lat, lng }
     socket.on("posicao-atualizada", (dados) => {
-      
+      alunosPainel[dados.id] = { nome: dados.nome, temGPS: true };
+      atualizarPainel();
+      adicionarouMoverMarcador(dados.id, dados.nome, dados.lat, dados.lng);
     });
 
     // -------------------------------------------------------------------------

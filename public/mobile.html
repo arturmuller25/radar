@@ -305,7 +305,11 @@
       watchId = navigator.geolocation.watchPosition(
         // --- Callback de SUCESSO ---
         (posicao) => {
-          
+          // O objeto GeolocationCoordinates traz a leitura do GPS.
+          const { latitude: lat, longitude: lng, accuracy: precisao } = posicao.coords;
+
+          // Manda a posicao para o servidor, que retransmite para o mapa.
+          socket.emit("atualizar-posicao", { lat, lng });
 
           // Atualiza a interface do celular com os valores recebidos
           totalUpdates++;
